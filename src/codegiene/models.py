@@ -132,7 +132,7 @@ class AnalysisResult:
         return cls(**data)
     
     def get_health_score(self) -> float:
-        """Calculate a health score from 0-100 based on issues."""
+        """Calculate a health score from 0-100 based on issues and complexity."""
         if self.total_issues == 0:
             return 100.0
         
@@ -150,8 +150,20 @@ class AnalysisResult:
             for issue in self.issues
         )
         
-        # Convert to 0-100 scale (higher is better)
+        # Calculate base score from issues
         max_possible_score = 100
-        health_score = max(0, max_possible_score - min(weighted_score * 2, max_possible_score))
+        base_score = max(0, max_possible_score - min(weighted_score * 2, max_possible_score))
         
-        return round(health_score, 1)
+        # Apply complexity penalty if complexity analyzer was used
+        complexity_penalty = 0
+        complexity_issues = [issue for issue in self.issues if issue.analyzer == "complexity"]
+        if complexity_issues:
+            # Complexity issues are weighted more heavily
+            complexity_score = sum(
+                severity_weights.get(issue.severity, 5) * 1.5  # 1.5x penalty for complexity
+                for issue in complexity_issues
+            )
+            complexity_penalty = min(complexity_score * 3, 30)  # Max 30 point penalty
+        
+        final_score = max(0, base_score - complexity_penalty)
+        return round(final_score, 1)

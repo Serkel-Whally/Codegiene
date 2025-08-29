@@ -9,15 +9,24 @@ import os
 import time
 from pathlib import Path
 from typing import List, Dict, Any, Optional
-from .analyzers import PylintAnalyzer
+from .analyzers import PylintAnalyzer, BanditAnalyzer, SemgrepAnalyzer, ComplexityAnalyzer
 from .models import Issue, AnalysisResult
+from .config import CodegieneConfig
 
 
 class CodegieneScanner:
     """Main scanning engine for Codegiene AI."""
     
-    def __init__(self):
-        self.analyzers = [PylintAnalyzer()]
+    def __init__(self, config: Optional[CodegieneConfig] = None):
+        self.config = config or CodegieneConfig()
+        self.analyzers = [PylintAnalyzer(), BanditAnalyzer(), SemgrepAnalyzer(), ComplexityAnalyzer()]
+        
+        # Filter analyzers based on configuration
+        if self.config:
+            self.analyzers = [
+                analyzer for analyzer in self.analyzers
+                if self.config.is_analyzer_enabled(analyzer.get_name())
+            ]
     
     def scan_path(self, path: str) -> AnalysisResult:
         """Scan a file or directory for code hygiene issues."""
@@ -137,20 +146,34 @@ class CodegieneScanner:
     def _count_code_files(self, dir_path: Path) -> int:
         """Count the number of code files in a directory."""
         count = 0
+        
+        for file_path in dir_path.rglob('*'):
+            if file_path.is_file() and self._should_analyze_file(file_path):
+                count += 1
+        
+        return count
+    
+    def _should_analyze_file(self, file_path: Path) -> bool:
+        """Check if a file should be analyzed based on configuration."""
+        if self.config:
+            return self.config.should_analyze_file(file_path)
+        
+        # Fallback to default filtering
         code_extensions = {
             '.py', '.js', '.ts', '.jsx', '.tsx', '.java', '.cpp', '.c', '.h',
             '.cs', '.php', '.rb', '.go', '.rs', '.swift', '.kt', '.scala'
         }
         
-        for file_path in dir_path.rglob('*'):
-            if file_path.is_file() and file_path.suffix.lower() in code_extensions:
-                if any(part.startswith('.') for part in file_path.parts):
-                    continue
-                if any(part in {'node_modules', '__pycache__', '.git', 'venv', 'env'} for part in file_path.parts):
-                    continue
-                count += 1
+        if file_path.suffix.lower() not in code_extensions:
+            return False
         
-        return count
+        # Skip common directories that shouldn't be analyzed
+        if any(part.startswith('.') for part in file_path.parts):
+            return False
+        if any(part in {'node_modules', '__pycache__', '.git', 'venv', 'env'} for part in file_path.parts):
+            return False
+        
+        return True
     
     def get_available_analyzers(self) -> List[str]:
         """Get list of available analyzer names."""

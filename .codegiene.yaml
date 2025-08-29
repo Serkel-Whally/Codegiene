@@ -1,0 +1,95 @@
+analyzers:
+  bandit:
+    args:
+    - -f
+    - json
+    enabled: true
+    exclude_patterns:
+    - '*_test.py'
+    - test_*.py
+    rules:
+    - B101
+    - B102
+    - B105
+    timeout: 60
+  pylint:
+    args:
+    - --output-format=json
+    - --score=no
+    enabled: true
+    exclude_patterns:
+    - '*_test.py'
+    - test_*.py
+    rules:
+    - C0111
+    - C0103
+    - C0303
+    timeout: 60
+  semgrep:
+    args:
+    - --json
+    - --no-git-ignore
+    enabled: true
+    exclude_patterns:
+    - '*_test.py'
+    - test_*.py
+    timeout: 120
+  complexity:
+    args:
+    - cc
+    - -j
+    enabled: true
+    exclude_patterns:
+    - '*_test.py'
+    - test_*.py
+    timeout: 60
+exclude_paths:
+- tests
+- test
+- docs
+- documentation
+- examples
+exclude_patterns:
+- __pycache__
+- .git
+- node_modules
+- venv
+- env
+- '*.pyc'
+- '*.pyo'
+- '*.pyd'
+- '*.so'
+- '*.dll'
+- '*.exe'
+health_score_weights:
+  critical: 15.0
+  high: 7.0
+  low: 1.0
+  medium: 3.0
+include_extensions:
+- .py
+- .js
+- .ts
+- .jsx
+- .tsx
+- .java
+- .cpp
+- .c
+- .h
+- .cs
+- .php
+- .rb
+- .go
+- .rs
+- .swift
+- .kt
+- .scala
+max_file_size_mb: 10
+max_workers: 4
+output_format: table
+parallel_analysis: false
+project_name: ''
+show_progress: true
+timeout_seconds: 300
+verbose: false
+version: 1.0.0
