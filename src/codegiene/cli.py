@@ -8,6 +8,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 from .scanner import CodegieneScanner
+from .models import Issue, AnalysisResult, Severity, IssueType
 
 console = Console()
 app = typer.Typer(
@@ -37,18 +38,13 @@ def scan(
     
     # Perform the scan
     console.print("🔄 Analyzing code...")
-    issues = scanner.scan_path(path)
+    result = scanner.scan_path(path)
     
     if json:
         import json as json_module
-        console.print(json_module.dumps({
-            "status": "success",
-            "path": path,
-            "total_issues": len(issues),
-            "issues": issues
-        }, indent=2))
+        console.print(json_module.dumps(result.to_dict(), indent=2))
     else:
-        _display_results(issues, path)
+        _display_results(result)
 
 @app.command()
 def version():
@@ -73,23 +69,31 @@ def analyzers():
     
     console.print(table)
 
-def _display_results(issues: list, path: str):
+def _display_results(result: AnalysisResult):
     """Display scan results in a formatted table."""
-    if not issues:
+    # Display summary
+    console.print(f"\n📋 Scan Results for: {result.path}")
+    console.print(f"Total issues found: {result.total_issues}")
+    console.print(f"Files analyzed: {result.files_analyzed}")
+    if result.duration_seconds:
+        console.print(f"Analysis time: {result.duration_seconds:.2f}s")
+    
+    # Show health score
+    health_score = result.get_health_score()
+    health_color = "green" if health_score >= 80 else "yellow" if health_score >= 60 else "red"
+    console.print(f"🏥 Health Score: [{health_color}]{health_score}/100[/{health_color}]")
+    
+    if not result.issues:
         console.print("🎉 No issues found! Your code looks clean.")
         return
     
     # Group issues by severity
     severity_groups = {}
-    for issue in issues:
-        severity = issue.get("severity", "unknown")
+    for issue in result.issues:
+        severity = issue.severity.value
         if severity not in severity_groups:
             severity_groups[severity] = []
         severity_groups[severity].append(issue)
-    
-    # Display summary
-    console.print(f"\n📋 Scan Results for: {path}")
-    console.print(f"Total issues found: {len(issues)}")
     
     # Display issues by severity
     for severity in ["critical", "high", "medium", "low"]:
@@ -101,23 +105,26 @@ def _display_results(issues: list, path: str):
             table.add_column("File", style="cyan")
             table.add_column("Line", style="green")
             table.add_column("Code", style="yellow")
+            table.add_column("Type", style="blue")
             table.add_column("Message", style="white")
             
             for issue in severity_issues:
-                file_path = issue.get("file", "unknown")
-                line = issue.get("line", 0)
-                code = issue.get("code", "UNKNOWN")
-                message = issue.get("message", "No message")
+                file_path = issue.file_path
+                line = issue.line
+                code = issue.code
+                issue_type = issue.issue_type.value
+                message = issue.message
                 
                 # Truncate long file paths
-                if len(file_path) > 50:
-                    file_path = "..." + file_path[-47:]
+                if len(file_path) > 40:
+                    file_path = "..." + file_path[-37:]
                 
                 table.add_row(
                     file_path,
                     str(line) if line > 0 else "-",
                     code,
-                    message[:80] + "..." if len(message) > 80 else message
+                    issue_type,
+                    message[:60] + "..." if len(message) > 60 else message
                 )
             
             console.print(table)
