@@ -1,0 +1,57 @@
+{
+    "folders": [
+        {
+            "name": "Codegiene Demo",
+            "path": "."
+        }
+    ],
+    "settings": {
+        "codegiene.enabled": true,
+        "codegiene.autoScan": true,
+        "codegiene.watchFiles": true,
+        "codegiene.showNotifications": true,
+        "codegiene.maxIssues": 100,
+        "codegiene.timeout": 300,
+        "codegiene.verbose": false,
+        "codegiene.analyzers": {
+            "pylint": true,
+            "bandit": true,
+            "semgrep": true,
+            "complexity": true
+        }
+    },
+    "extensions": {
+        "recommendations": [
+            "ms-python.python",
+            "ms-vscode.vscode-typescript-next"
+        ]
+    },
+    "tasks": {
+        "version": "2.0.0",
+        "tasks": [
+            {
+                "label": "Build Extension",
+                "type": "npm",
+                "script": "compile",
+                "group": "build",
+                "presentation": {
+                    "panel": "shared",
+                    "reveal": "silent"
+                },
+                "problemMatcher": "$tsc"
+            },
+            {
+                "label": "Watch Extension",
+                "type": "npm",
+                "script": "watch",
+                "group": "build",
+                "presentation": {
+                    "panel": "shared",
+                    "reveal": "silent"
+                },
+                "isBackground": true,
+                "problemMatcher": "$tsc-watch"
+            }
+        ]
+    }
+}

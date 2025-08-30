@@ -1,0 +1,6 @@
+{
+  "type": "module",
+  "devDependencies": {
+    "@vscode/test-electron": "^2.3.8"
+  }
+}
